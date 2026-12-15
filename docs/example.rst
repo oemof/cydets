@@ -47,6 +47,4 @@ and over their duration.
 
 .. rubric:: Notes
 
-.. [#agorameter] Agora Energiewende (2026): Agorameter. Version 4.1.4, Berlin, 07.07.2026.
-   The concept is by Katharina Hartz, Fabian Hein, Hauke Hermann (Öko-Institut), Mara Marthe
-   Kleiner, Thorsten Lenck, Philipp Litz and Dr. Alice Sakhel.
+.. [#agorameter] Agora Energiewende (2026): Agorameter. Version 4.1.4, Berlin, 07.07.2026. Accessed on 15.12.2026.
