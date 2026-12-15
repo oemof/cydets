@@ -1,3 +1,7 @@
+======================================
+CyDeTS: Cycle Detection in Time Series
+======================================
+
 .. image:: https://github.com/oemof/cydets/workflows/tox%20pytests/badge.svg
     :target: https://github.com/oemof/cydets/actions?query=workflow%3A%22tox+pytests%22
 .. image:: https://github.com/oemof/cydets/workflows/tox%20checks/badge.svg
@@ -10,6 +14,8 @@
     :target: https://badge.fury.io/py/cydets
 .. image:: https://zenodo.org/badge/DOI/10.5281/zenodo.2625698.svg
    :target: https://doi.org/10.5281/zenodo.2625698
+
+.. docs-intro-start
 
 This package implements an algorithm to detect cycles in a times series
 along with their respective depth-of-cycle (DoC) and duration.
@@ -32,84 +38,101 @@ to port and publish the algorithm under a free license. For the original publica
 please refer to Simon directly via
 `Researchgate <https://www.researchgate.net/publication/310317849>`_.
 
-Documentation
-=============
-
-The probably most extensive description of the algorithm can be found in the
-abovementioned paper. In addition, we have tried to document the single parts of
-the algorithm as docstrings within the code.
-
 Installation
-================
+============
 
-If you have a working Python environment (3.11 or newer), you can use pypi to
-install the latest version.
-
-.. code:: bash
-
-  pip install cydets
-
-Development
-===========
-
-To run the tests (including the docstring examples), install the package with
-its development dependencies and call pytest, or tox for all Python versions
-and the checks (manifest, import order):
+CyDeTS needs Python 3.11 or newer and is installed from PyPI:
 
 .. code:: bash
 
-  pip install -e ".[dev]"
-  pytest
-  tox
+    pip install cydets
 
 Usage
 =====
 
-The algorithm is implemented as a function which takes a
-`pandas <https://pandas.pydata.org/>`_ series as argument.
-The cycles are returned as a pandas dataframe with the start, end and
-minimum of every cycle, its depth of cycle (``doc``, relative to the range of
-the series) and its duration.
+``detect_cycles`` takes a `pandas <https://pandas.pydata.org/>`_ series and
+returns its cycles as a pandas dataframe:
 
 .. code:: python
 
     import pandas as pd
     from cydets import detect_cycles
 
-    # create sample data
-    series = pd.Series([0, 1, 0, 0.5, 0, 1, 0, 0.5, 0, 1, 0])
-
-    # detect cycles
+    series = pd.Series([0, 2, 1, 0.5, 2, 1.5, 3, 1, 0.8, 2.5, 0])
     cycles = detect_cycles(series)
-    #    t_start  t_end  t_minimum  doc  duration
-    # 0        1      5          2  1.0         4
-    # 1        3      5          4  0.5         2
-    # 2        5      9          6  1.0         4
-    # 3        7      9          8  0.5         2
+    #    t_start  t_end  t_minimum       doc  duration
+    # 0        1      4          3  0.500000         3
+    # 1        4      6          5  0.166667         2
+    # 2        6      9          8  0.566667         3
 
-Start, end and minimum are given in the index of the series, e.g. as
-timestamps for a series with a ``DatetimeIndex``; ``integer_index=True`` gives
-integer positions instead.
+A cycle lies between two peaks, which are its start ``t_start`` and its end
+``t_end``, and it has its lowest value at ``t_minimum`` in between. Its depth
+of cycle ``doc`` is the height of the lower of the two border peaks above that
+minimum, relative to the range of the whole series, so that it lies between 0
+and 1. The ``duration`` of a cycle is ``t_end - t_start``. Cycles can be
+nested, and a shallow cycle inside a deeper one is counted as a cycle of its
+own.
 
-The local minima and maxima the cycle detection is built on are available
-with ``find_local_extrema``, in the same index as the cycles:
+.. docs-usage-chart
+
+The local minima and maxima that the cycles are built from are returned by
+``find_local_extrema``:
 
 .. code:: python
 
     from cydets import find_local_extrema
 
     minima, maxima = find_local_extrema(series)
-    # minima: [2, 4, 6, 8], maxima: [1, 3, 5, 7, 9]
+    # minima: [3, 5, 8], maxima: [1, 4, 6, 9]
 
-The first and last value of a series are never a local extremum. An extremum
-over several equal values is reported at the last of them. The minimum of a
-cycle (``t_minimum``) with such a flat valley is the first of the values,
-though.
+The start, end and minimum of the cycles and the local extrema are given in
+the index of the series. For a series with a ``DatetimeIndex`` they are
+timestamps, and the ``duration`` is a timedelta. With ``integer_index=True``
+both functions return integer positions instead.
+
+Some details of the results:
+
+- The first and the last value of a series are never a local extremum, but a
+  cycle can start or end there.
+- An extremum that spans several equal values is reported at the last of them.
+  The ``t_minimum`` of a cycle with such a flat valley is the first of the
+  values, though.
+- Cycles with a depth of 0 are dropped, unless ``drop_zero_docs=False`` is
+  passed.
+- A series needs at least 4 values and must not be constant. A series without
+  a peak, a valley or a cycle raises a ``ValueError``.
+
+.. docs-usage-end
+
+Documentation
+=============
+
+The documentation at https://oemof.github.io/cydets/ shows the usage example
+as an interactive chart and applies CyDeTS to electricity prices.
+
+The most extensive description of the algorithm can be found in the
+publication mentioned above. In addition, the single parts of the algorithm are
+documented in their docstrings.
+
+Development
+===========
+
+To run the tests, including the examples in the docstrings, install the
+package with its development dependencies and call pytest. Calling tox runs
+the tests for all supported Python versions and the checks of the manifest and
+the import order.
+
+.. code:: bash
+
+    pip install -e ".[dev]"
+    pytest
+    tox
 
 Citation
 ========
 
-Please use our `entry on Zenodo <https://doi.org/10.5281/zenodo.2625698>`_ to refer a specific version
+Please use our `entry on Zenodo <https://doi.org/10.5281/zenodo.2625698>`_ to
+refer to a specific version.
 
 License
 =======

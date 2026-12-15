@@ -7,20 +7,10 @@ def detect_cycles(series, drop_zero_docs=True, integer_index=False):
     r"""
     Detect cycles in a time series with information on start, end and depths.
 
-    - Normalize values of time series ts:
+    - Normalize the values of the time series ts to the range from 0 to 1::
 
-    .. math::
-
-        ts_{z}\left(t \right) = ts\left(t \right) - min\left(t \right)
-
-        ts_{norm}\left(t \right) = \frac{ts_{z}\left(t \right)}
-        {max\left(ts_{z} \right)}
-
-        ts \text{: time series}
-
-        ts_{z} \text{: with zero point}
-
-        ts_{norm} \text{: normalised}
+        ts_z(t)    = ts(t) - min(ts)        (with zero point)
+        ts_norm(t) = ts_z(t) / max(ts_z)    (normalised)
 
     - find peaks (and valleys) of the series.
       (:func:`cycle_detection.find_peaks_valleys_idx`).
@@ -489,10 +479,9 @@ def calc_doc(series, rows):
     The depths of the cycle is the minimum height between the minimum value
     of the cycle and the bordering peaks.
 
-    .. math::
+    ::
 
-        doc\left(c \right)= min\left[soc\left(t_{start}\right),
-        soc\left(t_{end}\right) \right] - c_{min}
+        doc(c) = min(soc(t_start), soc(t_end)) - c_min
 
     Parameters
     ----------
