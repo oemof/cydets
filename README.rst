@@ -65,11 +65,12 @@ and the checks (manifest, import order):
 Usage
 =====
 
-The algorithm is implemented as a function which takes a
-`pandas <https://pandas.pydata.org/>`_ series as argument.
-The cycles are returned as a pandas dataframe with the start, end and
-minimum of every cycle, its depth of cycle (``doc``, relative to the range of
-the series) and its duration.
+The algorithm is implemented as a function which takes the values of a time
+series in their order, e.g. as a list, a numpy array or a
+`pandas <https://pandas.pydata.org/>`_ series.
+The cycles are returned as a pandas dataframe with the positions of the start,
+end and minimum of each cycle, its depth of cycle (``doc``, relative to the
+range of the series) and its duration in steps.
 
 .. code:: python
 
@@ -87,12 +88,16 @@ the series) and its duration.
     # 2        5      9          6  1.0         4
     # 3        7      9          8  0.5         2
 
-Start, end and minimum are given in the index of the series, e.g. as
-timestamps for a series with a ``DatetimeIndex``; ``integer_index=True`` gives
-integer positions instead.
+Start, end and minimum are integer positions in the values. Only the order of
+the values counts, and the index of a series is not used. The index values,
+e.g. timestamps, are looked up with the positions:
 
-The local minima and maxima the cycle detection is built on are available
-with ``find_local_extrema``, in the same index as the cycles:
+.. code:: python
+
+    starts = series.index[cycles["t_start"]]
+
+The local minima and maxima that the cycle detection is built on are returned
+as positions by ``find_local_extrema``:
 
 .. code:: python
 
