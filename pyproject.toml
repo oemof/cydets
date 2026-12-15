@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cydets"
+dynamic = ["version"]
+description = "Cycle Detection in Time Series (CyDeTS). An algorithm to detect cycles in times series along with their respective depth of cycle and duration."
+readme = "README.rst"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+    { name = "Cord Kaldemeyer" },
+    { name = "Francesco Witte", email = "francesco.witte@hs-flensburg.de" },
+]
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.26",
+    "pandas>=2.2.2",
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Topic :: Scientific/Engineering",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[project.urls]
+Homepage = "https://github.com/oemof/cydets"
+Source = "https://github.com/oemof/cydets"
+Issues = "https://github.com/oemof/cydets/issues"
+
+[tool.setuptools]
+packages = ["cydets"]
+
+[tool.setuptools.dynamic]
+version = { attr = "cydets.__version__" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "cydets"]
+addopts = "--doctest-modules"
+filterwarnings = ["error"]

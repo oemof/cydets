@@ -1,7 +1,5 @@
-.. image:: https://coveralls.io/repos/github/oemof/cydets/badge.svg?branch=master
-    :target: https://coveralls.io/github/oemof/cydets?branch=master
-.. image:: https://travis-ci.org/oemof/cydets.svg?branch=master
-    :target: https://travis-ci.org/oemof/cydets
+.. image:: https://github.com/oemof/cydets/actions/workflows/tests.yml/badge.svg?branch=master
+    :target: https://github.com/oemof/cydets/actions/workflows/tests.yml
 .. image:: https://badge.fury.io/py/cydets.svg
     :target: https://badge.fury.io/py/cydets
 .. image:: https://zenodo.org/badge/DOI/10.5281/zenodo.2625698.svg
@@ -38,12 +36,23 @@ the algorithm as docstrings within the code.
 Installation
 ================
 
-If you have a working Python3 environment, use can pypi to install the latest
-version.
+If you have a working Python environment (3.11 or newer), you can use pypi to
+install the latest version.
 
 .. code:: bash
 
   pip install cydets
+
+Development
+===========
+
+To run the tests (including the docstring examples), install the package with
+its test dependencies and call pytest:
+
+.. code:: bash
+
+  pip install -e ".[test]"
+  pytest
 
 Usage
 =====

@@ -55,9 +55,12 @@ def detect_cycles(series, drop_zero_docs=True, integer_index=False):
     >>> import pandas as pd
     >>> from cydets.algorithm import detect_cycles
     >>> series = pd.Series([0, 1, 0, 0.5, 0, 1, 0, 0.5, 0, 1, 0])
-    >>> cycles = detect_cycles(series)
-    >>> type(cycles)
-    <class 'pandas.core.frame.DataFrame'>
+    >>> detect_cycles(series)
+       t_start  t_end  t_minimum  doc  duration
+    0        1      5          2  1.0         4
+    1        3      5          4  0.5         2
+    2        5      9          6  1.0         4
+    3        7      9          8  0.5         2
 
     Note
     ----
