@@ -1,4 +1,4 @@
-__version__ = "1.2"
+__version__ = "2.0"
 
 from cydets.algorithm import detect_cycles
 from cydets.algorithm import find_local_extrema

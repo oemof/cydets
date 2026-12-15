@@ -1,6 +1,5 @@
 """Tests for cycle detection package."""
-from datetime import datetime
-
+import numpy as np
 import pandas as pd
 import pytest
 from pandas.testing import assert_frame_equal
@@ -15,15 +14,18 @@ from cydets.algorithm import find_local_extrema
         ([0, 0, 0, 0], ValueError),  # no peak
         ([0, 1, 0, -1], ValueError),  # no valley
         ([None, None, None, None], TypeError),
+        (["a", "b", "a", "b"], TypeError),  # not numeric
         ([0, 1, 0], ValueError),  # too short
         ([0, 1, 2, 3, 2, 1, 0], ValueError),  # no cycle
+        ([0, 1, np.nan, 1, 0, 1, 0], ValueError),
+        ([[0, 1, 0, 1], [1, 0, 1, 0]], ValueError),  # two-dimensional
     ],
-    ids=["no_peak", "no_valley", "nones", "too_short", "no_cycle"],
+    ids=["no_peak", "no_valley", "nones", "strings", "too_short", "no_cycle", "nan", "2d"],
 )
 def test_errors(values, error):
     """Wrong input raises a meaningful error."""
     with pytest.raises(error):
-        detect_cycles(pd.Series(values))
+        detect_cycles(values)
 
 
 @pytest.mark.parametrize(
@@ -41,25 +43,58 @@ def test_examples(values, expected):
     assert cycles.sum().sum() == expected, cycles
 
 
-def test_integer_index_matches_default_index():
-    """With a default RangeIndex, integer_index gives the same cycles."""
-    series = pd.Series([0, 2, 1, 0.5, 2, 2, 3, 1, 1, 2.5, 0])
-    assert_frame_equal(detect_cycles(series), detect_cycles(series, integer_index=True), check_dtype=False)
+VALUES = [0, 2, 1, 0.5, 2, 1.5, 3, 1, 0.8, 2.5, 0]  # no plateau: see test_local_extrema_on_a_plateau
 
 
-def test_datetime_index():
-    """A DatetimeIndex gives timestamps for start, end and minimum and a
-    timedelta as duration."""
-    values = [0, 1, 0, -1, 0, 1, 0, -1, 0, 1, 0]
-    index = pd.date_range(start="2019-01-01", freq="1D", periods=len(values))
-    cycles = detect_cycles(pd.Series(values, index=index))
-    t0, t1, t2 = (datetime(2019, 1, d) for d in (2, 6, 10))
-    tmin1, tmin2 = datetime(2019, 1, 4), datetime(2019, 1, 8)
-    expected = pd.DataFrame(
-        [[t0, t1, tmin1, 1.0, t1 - t0], [t1, t2, tmin2, 1.0, t2 - t1]],
-        columns=["t_start", "t_end", "t_minimum", "doc", "duration"],
-    )
-    assert_frame_equal(cycles, expected, check_dtype=False)
+@pytest.mark.parametrize("kind", ["series", "numpy", "list", "tuple"])
+def test_any_sequence_gives_the_same_positions(kind):
+    """A list, a tuple, a numpy array and a series give the same cycles, as
+    integer positions."""
+    values = {"series": pd.Series(VALUES), "numpy": np.array(VALUES), "list": VALUES, "tuple": tuple(VALUES)}[kind]
+    cycles = detect_cycles(values)
+    expected = pd.DataFrame({"t_start": [1, 4, 6], "t_end": [4, 6, 9], "t_minimum": [3, 5, 8],
+                             "doc": [0.5, 1 / 6, 0.8 / 1.5 + 0.1 / 3], "duration": [3, 2, 3]})
+    assert_frame_equal(cycles, expected)
+    assert [x.tolist() for x in find_local_extrema(values)] == [[3, 5, 8], [1, 4, 6, 9]]
+
+
+@pytest.mark.parametrize(
+    "index",
+    [
+        pd.RangeIndex(100, 111),
+        pd.Index([5, 3, 9, 1, 0, 7, 2, 8, 6, 4, 10]),  # unsorted
+        pd.Index(list("abcdefghijk")),
+        pd.Index([0, 1, 1, 2, 3, 4, 5, 6, 7, 8, 9]),  # duplicate labels
+        pd.date_range("2025-01-01", periods=11, freq="h", tz="Europe/Berlin"),
+        pd.period_range("2025-01-01", periods=11, freq="h"),
+    ],
+    ids=["offset", "unsorted", "strings", "duplicates", "timezone", "periods"],
+)
+def test_the_index_of_a_series_is_not_used(index):
+    """Only the order of the values counts: any index gives the positions of
+    a plain list."""
+    series = pd.Series(VALUES, index=index)
+    assert_frame_equal(detect_cycles(series), detect_cycles(VALUES))
+    assert [x.tolist() for x in find_local_extrema(series)] == [x.tolist() for x in find_local_extrema(VALUES)]
+
+
+def test_positions_give_the_index_values():
+    """The positions look up the index of a series, keeping its time zone."""
+    index = pd.date_range("2025-01-01", periods=len(VALUES), freq="h", tz="Europe/Berlin")
+    series = pd.Series(VALUES, index=index)
+    cycles = detect_cycles(series)
+    starts = series.index[cycles["t_start"]]
+    assert starts.tz is not None and str(starts.tz) == "Europe/Berlin"
+    assert starts.tolist() == [index[1], index[4], index[6]]
+    minima, _ = find_local_extrema(series)
+    assert series.index[minima].tolist() == [index[3], index[5], index[8]]
+
+
+def test_integer_index_was_removed():
+    """Passing integer_index explains that results are positions now."""
+    for function in (detect_cycles, find_local_extrema):
+        with pytest.raises(TypeError, match="removed in cydets 2.0"):
+            function(VALUES, integer_index=True)
 
 
 def test_local_extrema():
@@ -69,22 +104,14 @@ def test_local_extrema():
     assert maxima.tolist() == [1, 5, 9]
 
 
-def test_local_extrema_in_the_index_of_the_cycles():
-    """With a DatetimeIndex the extrema are timestamps like the cycles: every
-    cycle's minimum is a local minimum, every start and end inside the
-    series a local maximum. With integer_index both are positions."""
-    values = [0, 2, 1, 0.5, 2, 1.5, 3, 1, 0.8, 2.5, 0]  # no plateau: see test_local_extrema_on_a_plateau
-    series = pd.Series(values, index=pd.date_range(start="2019-01-01", freq="1D", periods=len(values)))
-    for integer_index in (False, True):
-        cycles = detect_cycles(series, integer_index=integer_index)
-        minima, maxima = find_local_extrema(series, integer_index=integer_index)
-        assert set(cycles["t_minimum"]) <= set(minima)
-        first, last = (0, len(series) - 1) if integer_index else (series.index[0], series.index[-1])
-        borders = set(cycles["t_start"]) | set(cycles["t_end"])
-        assert borders - {first, last} <= set(maxima)
-    minima, maxima = find_local_extrema(series)
-    assert isinstance(minima, pd.DatetimeIndex) and isinstance(maxima, pd.DatetimeIndex)
-    assert minima.tolist() == [pd.Timestamp("2019-01-04"), pd.Timestamp("2019-01-06"), pd.Timestamp("2019-01-09")]
+def test_local_extrema_match_the_cycles():
+    """Every cycle's minimum is a local minimum, every start and end inside
+    the series a local maximum."""
+    cycles = detect_cycles(VALUES)
+    minima, maxima = find_local_extrema(VALUES)
+    assert set(cycles["t_minimum"]) <= set(minima)
+    borders = set(cycles["t_start"]) | set(cycles["t_end"])
+    assert borders - {0, len(VALUES) - 1} <= set(maxima)
 
 
 def test_local_extrema_leave_out_the_ends():
@@ -111,8 +138,9 @@ def test_local_extrema_do_not_depend_on_offset_and_scale():
 
 @pytest.mark.parametrize(
     "values, error",
-    [([0, 1, 0], ValueError), ([2, 2, 2, 2], ValueError), ([None, None, None, None], TypeError)],
-    ids=["too_short", "constant", "nones"],
+    [([0, 1, 0], ValueError), ([2, 2, 2, 2], ValueError), ([None, None, None, None], TypeError),
+     ([0, 1, np.nan, 1, 0], ValueError)],
+    ids=["too_short", "constant", "nones", "nan"],
 )
 def test_local_extrema_errors(values, error):
     """The input is checked as for the cycle detection."""
