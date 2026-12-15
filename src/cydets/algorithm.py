@@ -3,7 +3,7 @@ import numpy as np
 import pandas as pd
 
 
-def detect_cycles(series, drop_zero_docs=True, integer_index=False):
+def detect_cycles(values, drop_zero_docs=True, integer_index=None):
     r"""
     Detect cycles in a time series with information on start, end and depths.
 
@@ -25,20 +25,23 @@ def detect_cycles(series, drop_zero_docs=True, integer_index=False):
 
     Parameters
     ----------
-    series : pandas.core.series.Series
-        Input time series.
+    values : array-like
+        The values of the time series in their order, e.g. a list, a numpy
+        array or a pandas series. Only the order of the values counts: the
+        index of a series is not used.
 
     drop_zero_docs : bool
         Drop cycles with doc = 0 at the end?
 
-    integer_index : bool
-        Use an integer index instead of the original input time series index?
+    integer_index : None
+        Removed in version 2.0: the results are always positions. Passing it
+        raises a TypeError.
 
     Returns
     -------
     df : pandas.core.frame.DataFrame
-        Dataframe containing the cycles start times, end times, local minima
-        and depth of cycle (doc).
+        Dataframe containing the positions of the cycles' starts, ends and
+        minima, their depth of cycle (doc) and their duration in steps.
 
     Example
     -------
@@ -54,9 +57,12 @@ def detect_cycles(series, drop_zero_docs=True, integer_index=False):
 
     Note
     ----
-    The DataFrame's columns are :code:`t_start` (starttime),
-    :code:`t_end` (endtime), :code:`t_minimum` (time of local minimum in cycle),
-    :code:`doc` (depths of cycle) and :code:`duration`.
+    The DataFrame's columns are :code:`t_start` (start), :code:`t_end` (end),
+    :code:`t_minimum` (local minimum in the cycle), :code:`doc` (depth of
+    cycle) and :code:`duration` (:code:`t_end - t_start`). Start, end and
+    minimum are integer positions in :code:`values`. For a pandas series,
+    :code:`series.index[cycles["t_start"]]` gives the index values of the
+    starts, e.g. their timestamps.
 
     Where a cycle's valley is flat (several equal minimum values),
     :code:`t_minimum` is the first of them, whereas
@@ -65,36 +71,29 @@ def detect_cycles(series, drop_zero_docs=True, integer_index=False):
     :func:`find_local_extrema`.
     """
 
-    series = _normalize(series)
+    _check_removed(integer_index)
+    norm = _normalize(values)
 
     # find minima and maxima
-    min_idx, max_idx = find_peaks_valleys_idx(series['norm'])
+    min_idx, max_idx = find_peaks_valleys_idx(norm)
     # find start and end times of cycles (potenial start/end at local maxima)
-    t_start = soc_find_start(series['norm'], max_idx)
-    t_end = soc_find_end(series['norm'], max_idx)
+    t_start = soc_find_start(norm, max_idx)
+    t_end = soc_find_end(norm, max_idx)
 
     # search for precycles
-    precycles = search_precycle(series['norm'], max_idx, t_start, t_end)
+    precycles = search_precycle(norm, max_idx, t_start, t_end)
 
     # cycle detection
     cycles = cycling(precycles)
 
     # calculate the amplitude of the cycles
-    cycles[:, 3] = calc_doc(series['norm'], cycles)
+    cycles[:, 3] = calc_doc(norm, cycles)
 
-    # write data to DataFrame
+    # write data to DataFrame: start, end and minimum as positions in values
     df = pd.DataFrame()
-    if integer_index is True:
-        # use the integer index as time stamps
-        df['t_start'] = cycles[:, 0]
-        df['t_end'] = cycles[:, 1]
-        df['t_minimum'] = cycles[:, 2]
-
-    else:
-        # use original index as time stamps
-        df['t_start'] = series.iloc[cycles[:, 0]]['id'].values
-        df['t_end'] = series.iloc[cycles[:, 1]]['id'].values
-        df['t_minimum'] = series.iloc[cycles[:, 2]]['id'].values
+    df['t_start'] = cycles[:, 0].astype(int)
+    df['t_end'] = cycles[:, 1].astype(int)
+    df['t_minimum'] = cycles[:, 2].astype(int)
 
     # write depth of cycle in DataFrame
     df['doc'] = cycles[:, 3]
@@ -111,29 +110,32 @@ def detect_cycles(series, drop_zero_docs=True, integer_index=False):
     return df
 
 
-def find_local_extrema(series, integer_index=False):
+def find_local_extrema(values, integer_index=None):
     """
     Find the local minima and maxima of a time series.
 
     These are the valleys and peaks the cycle detection is built on (see
-    :func:`find_peaks_valleys_idx`), given in the same index as the cycles
-    of :func:`detect_cycles`.
+    :func:`find_peaks_valleys_idx`), given as positions like the cycles of
+    :func:`detect_cycles`.
 
     Parameters
     ----------
-    series : pandas.core.series.Series
-        Input time series.
+    values : array-like
+        The values of the time series in their order, e.g. a list, a numpy
+        array or a pandas series. Only the order of the values counts: the
+        index of a series is not used.
 
-    integer_index : bool
-        Use an integer index instead of the original input time series index?
+    integer_index : None
+        Removed in version 2.0: the results are always positions. Passing it
+        raises a TypeError.
 
     Returns
     -------
-    minima : pandas.Index
-        Index values (or integer positions) of the local minima.
+    minima : numpy.ndarray
+        Integer positions of the local minima in :code:`values`.
 
-    maxima : pandas.Index
-        Index values (or integer positions) of the local maxima.
+    maxima : numpy.ndarray
+        Integer positions of the local maxima in :code:`values`.
 
     Example
     -------
@@ -153,52 +155,65 @@ def find_local_extrema(series, integer_index=False):
     :code:`t_minimum` of a cycle with a flat valley is the first of the equal
     values instead.
     """
-    series = _normalize(series)
-    min_idx, max_idx = find_peaks_valleys_idx(series['norm'])
+    _check_removed(integer_index)
+    norm = _normalize(values)
+    min_idx, max_idx = find_peaks_valleys_idx(norm)
 
     # the cycle detection treats the ends of the series as possible peaks;
     # a local extremum needs a neighbour on both sides
-    last = len(series) - 1
-    minima = [int(i) for i in min_idx if 0 < i < last]
-    maxima = [int(i) for i in max_idx if 0 < i < last]
-
-    if integer_index is True:
-        return pd.Index(minima), pd.Index(maxima)
-    return pd.Index(series['id'].iloc[minima]), pd.Index(series['id'].iloc[maxima])
+    last = len(norm) - 1
+    minima = np.array([i for i in min_idx if 0 < i < last], dtype=int)
+    maxima = np.array([i for i in max_idx if 0 < i < last], dtype=int)
+    return minima, maxima
 
 
-def _normalize(series):
+def _check_removed(integer_index):
+    """Raise a TypeError explaining the removal of integer_index in 2.0."""
+    if integer_index is not None:
+        msg = ('integer_index was removed in cydets 2.0: the results are '
+               'always integer positions in the values. For a pandas series, '
+               'series.index[positions] gives the index values, e.g. '
+               'series.index[cycles["t_start"]].')
+        raise TypeError(msg)
+
+
+def _normalize(values):
     """
-    Check the input series and normalize its values to the range 0 to 1.
+    Check the values and normalize them to the range 0 to 1.
 
     Parameters
     ----------
-    series : pandas.core.series.Series
-        Input time series.
+    values : array-like
+        The values of the time series in their order.
 
     Returns
     -------
-    df : pandas.core.frame.DataFrame
-        The series on an integer index: column :code:`values` holds the input,
-        :code:`id` the original index and :code:`norm` the normalized values.
+    norm : pandas.core.series.Series
+        The normalized values on a RangeIndex, i.e. indexed by position.
     """
-    if len(series) < 4:
+    values = np.asarray(values)
+    if values.ndim != 1:
+        msg = 'The values must be one-dimensional.'
+        raise ValueError(msg)
+    if not (np.issubdtype(values.dtype, np.number) or np.issubdtype(values.dtype, np.bool_)):
+        msg = f'The values must be numeric, not of type {values.dtype}.'
+        raise TypeError(msg)
+    if len(values) < 4:
         msg = ('The number of elements in the input time series to form one '
                'cycle must be 4 at least.')
         raise ValueError(msg)
-    # convert input data to a data frame
-    series = series.to_frame(name='values')
-    series['id'] = series.index
-    series.index = pd.RangeIndex(len(series.index))
+    values = values.astype(float)
+    if np.isnan(values).any():
+        msg = 'The values must not contain NaN.'
+        raise ValueError(msg)
 
     # norm input data
-    series['norm'] = series['values'] - series['values'].min()
-    maximum = series['norm'].max()
+    norm = values - values.min()
+    maximum = norm.max()
     if maximum == 0:
         msg = 'Detected constant time series.'
         raise ValueError(msg)
-    series['norm'] /= maximum
-    return series
+    return pd.Series(norm / maximum)
 
 
 def find_peaks_valleys_idx(series):

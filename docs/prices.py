@@ -16,9 +16,12 @@ def load():
 
 
 def cycles_of(price):
-    """The cycles of the price, with their depth in €/MWh and their duration
-    in hours."""
+    """The cycles of the price, with the times of their start, end and
+    minimum, their depth in €/MWh and their duration in hours."""
     cycles = detect_cycles(price)
     cycles["depth"] = cycles["doc"] * (price.max() - price.min())
-    cycles["hours"] = cycles["duration"] / pd.Timedelta(hours=1)
+    # CyDeTS gives positions in the series: its index has the times
+    for column, name in (("t_start", "start"), ("t_end", "end"), ("t_minimum", "minimum")):
+        cycles[name] = price.index[cycles[column]]
+    cycles["hours"] = (cycles["end"] - cycles["start"]) / pd.Timedelta(hours=1)
     return cycles

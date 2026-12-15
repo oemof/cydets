@@ -50,8 +50,9 @@ CyDeTS needs Python 3.11 or newer and is installed from PyPI:
 Usage
 =====
 
-``detect_cycles`` takes a `pandas <https://pandas.pydata.org/>`_ series and
-returns its cycles as a pandas dataframe:
+``detect_cycles`` takes the values of a time series in their order, for
+example as a list, a numpy array or a `pandas <https://pandas.pydata.org/>`_
+series, and returns its cycles as a pandas dataframe:
 
 .. code:: python
 
@@ -65,18 +66,18 @@ returns its cycles as a pandas dataframe:
     # 1        4      6          5  0.166667         2
     # 2        6      9          8  0.566667         3
 
-A cycle lies between two peaks, which are its start ``t_start`` and its end
-``t_end``, and it has its lowest value at ``t_minimum`` in between. Its depth
-of cycle ``doc`` is the height of the lower of the two border peaks above that
-minimum, relative to the range of the whole series, so that it lies between 0
-and 1. The ``duration`` of a cycle is ``t_end - t_start``. Cycles can be
-nested, and a shallow cycle inside a deeper one is counted as a cycle of its
-own.
+A cycle lies between two peaks, at the positions ``t_start`` and ``t_end``,
+and it has its lowest value at the position ``t_minimum`` in between. Its
+depth of cycle ``doc`` is the height of the lower of the two border peaks above
+that minimum, relative to the range of the whole series, so that it lies
+between 0 and 1. The ``duration`` of a cycle is ``t_end - t_start``, a number
+of steps. Cycles can be nested, and a shallow cycle inside a deeper one is
+counted as a cycle of its own.
 
 .. docs-usage-chart
 
-The local minima and maxima that the cycles are built from are returned by
-``find_local_extrema``:
+The local minima and maxima that the cycles are built from are returned as
+positions by ``find_local_extrema``:
 
 .. code:: python
 
@@ -85,10 +86,14 @@ The local minima and maxima that the cycles are built from are returned by
     minima, maxima = find_local_extrema(series)
     # minima: [3, 5, 8], maxima: [1, 4, 6, 9]
 
-The start, end and minimum of the cycles and the local extrema are given in
-the index of the series. For a series with a ``DatetimeIndex`` they are
-timestamps, and the ``duration`` is a timedelta. With ``integer_index=True``
-both functions return integer positions instead.
+All results are integer positions in the values. Only the order of the
+values counts, and the index of a series is not used. The index values of a
+series, for example its timestamps, are looked up with the positions:
+
+.. code:: python
+
+    starts = series.index[cycles["t_start"]]
+    minima_times = series.index[minima]
 
 Some details of the results:
 
@@ -99,8 +104,9 @@ Some details of the results:
   values, though.
 - Cycles with a depth of 0 are dropped, unless ``drop_zero_docs=False`` is
   passed.
-- A series needs at least 4 values and must not be constant. A series without
-  a peak, a valley or a cycle raises a ``ValueError``.
+- The values must be numeric and one-dimensional, without NaN. A series needs
+  at least 4 values and must not be constant. A series without a peak, a
+  valley or a cycle raises a ``ValueError``.
 
 .. docs-usage-end
 

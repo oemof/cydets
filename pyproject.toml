@@ -5,6 +5,7 @@ build-backend = "flit_core.buildapi"
 [tool.flit.sdist]
 include = [
     "LICENSE",
+    "CHANGELOG.rst",
     ".editorconfig",
     "tox.ini",
     "docs/",

@@ -11,8 +11,9 @@ The data is the hourly day-ahead price for Germany in May 2025 in €/MWh, taken
 from the Agorameter of Agora Energiewende [#agorameter]_. The file
 ``docs/data/electricity_price_2025_05.csv`` holds the price column of the
 Agorameter export for the 744 hours of May in UTC, converted from German
-summer time (UTC+2). CyDeTS finds the cycles, and their depth in €/MWh is the
-depth of cycle ``doc`` multiplied by the range of the price:
+summer time (UTC+2). CyDeTS finds the cycles as positions in the series, and
+its index gives their times. Their depth in €/MWh is the depth of cycle
+``doc`` multiplied by the range of the price:
 
 .. literalinclude:: prices.py
     :pyobject: cycles_of

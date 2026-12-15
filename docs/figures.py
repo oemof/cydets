@@ -36,12 +36,15 @@ def _cycle_traces(series, cycles, label, describe):
     `label(t)` writes a point of the index, `describe(cycle)` its depth."""
     border_x, border_y, depth_x, depth_y, info = [], [], [], [], []
     for _, c in cycles.iterrows():
-        border = min(series[c["t_start"]], series[c["t_end"]])
-        border_x += [c["t_start"], c["t_end"], None]
+        # the cycles are positions in the series: its index gives the x values
+        start, end, minimum = (int(c[k]) for k in ("t_start", "t_end", "t_minimum"))
+        x_start, x_end, x_minimum = series.index[start], series.index[end], series.index[minimum]
+        border = min(series.iloc[start], series.iloc[end])
+        border_x += [x_start, x_end, None]
         border_y += [border, border, None]
-        depth_x += [c["t_minimum"], c["t_minimum"], None]
-        depth_y += [series[c["t_minimum"]], border, None]
-        text = f"{label(c['t_start'])} to {label(c['t_end'])}, minimum at {label(c['t_minimum'])}<br>{describe(c)}"
+        depth_x += [x_minimum, x_minimum, None]
+        depth_y += [series.iloc[minimum], border, None]
+        text = f"{label(x_start)} to {label(x_end)}, minimum at {label(x_minimum)}<br>{describe(c)}"
         info += [text, text, None]
     return [
         go.Scatter(x=border_x, y=border_y, mode="lines", name="cycle duration",
@@ -61,10 +64,10 @@ def usage():
     fig.add_trace(go.Scatter(x=series.index, y=series, mode="lines+markers", name="series",
                              line=dict(color=SERIES, width=2), marker=dict(size=6),
                              hovertemplate="index %{x}: %{y}<extra></extra>"))
-    fig.add_trace(go.Scatter(x=maxima, y=series[maxima], mode="markers", name="local maximum",
+    fig.add_trace(go.Scatter(x=series.index[maxima], y=series.iloc[maxima], mode="markers", name="local maximum",
                              marker=dict(symbol="triangle-up", size=13, color=MAXIMUM, line=dict(color="white", width=2)),
                              hovertemplate="local maximum at %{x}<extra></extra>"))
-    fig.add_trace(go.Scatter(x=minima, y=series[minima], mode="markers", name="local minimum",
+    fig.add_trace(go.Scatter(x=series.index[minima], y=series.iloc[minima], mode="markers", name="local minimum",
                              marker=dict(symbol="triangle-down", size=13, color=MINIMUM, line=dict(color="white", width=2)),
                              hovertemplate="local minimum at %{x}<extra></extra>"))
     _style(fig, 400, hovermode="closest")
@@ -89,7 +92,7 @@ def price_scatter(cycles):
     fig = go.Figure(go.Scatter(
         x=cycles["hours"], y=cycles["depth"], mode="markers",
         marker=dict(size=8, color=SERIES, opacity=0.85, line=dict(color="white", width=1)),
-        text=[f"{a:%d %b %H:%M} to {b:%d %b %H:%M} UTC" for a, b in zip(cycles["t_start"], cycles["t_end"])],
+        text=[f"{a:%d %b %H:%M} to {b:%d %b %H:%M} UTC" for a, b in zip(cycles["start"], cycles["end"])],
         hovertemplate="%{text}<br>%{x:.0f} h, depth %{y:.0f} €/MWh<extra></extra>"))
     _style(fig, 380, showlegend=False)
     fig.update_xaxes(title="duration of the cycle in h", rangemode="tozero")
