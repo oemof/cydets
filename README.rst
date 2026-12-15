@@ -1,5 +1,11 @@
-.. image:: https://github.com/oemof/cydets/actions/workflows/tests.yml/badge.svg?branch=master
-    :target: https://github.com/oemof/cydets/actions/workflows/tests.yml
+.. image:: https://github.com/oemof/cydets/workflows/tox%20pytests/badge.svg
+    :target: https://github.com/oemof/cydets/actions?query=workflow%3A%22tox+pytests%22
+.. image:: https://github.com/oemof/cydets/workflows/tox%20checks/badge.svg
+    :target: https://github.com/oemof/cydets/actions?query=workflow%3A%22tox+checks%22
+.. image:: https://github.com/oemof/cydets/workflows/packaging/badge.svg
+    :target: https://github.com/oemof/cydets/actions?query=workflow%3Apackaging
+.. image:: https://coveralls.io/repos/github/oemof/cydets/badge.svg?branch=master
+    :target: https://coveralls.io/github/oemof/cydets?branch=master
 .. image:: https://badge.fury.io/py/cydets.svg
     :target: https://badge.fury.io/py/cydets
 .. image:: https://zenodo.org/badge/DOI/10.5281/zenodo.2625698.svg
@@ -47,12 +53,14 @@ Development
 ===========
 
 To run the tests (including the docstring examples), install the package with
-its test dependencies and call pytest:
+its development dependencies and call pytest, or tox for all Python versions
+and the checks (manifest, import order):
 
 .. code:: bash
 
-  pip install -e ".[test]"
+  pip install -e ".[dev]"
   pytest
+  tox
 
 Usage
 =====
