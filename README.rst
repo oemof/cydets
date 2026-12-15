@@ -1,7 +1,5 @@
-.. image:: https://coveralls.io/repos/github/oemof/cydets/badge.svg?branch=master
-    :target: https://coveralls.io/github/oemof/cydets?branch=master
-.. image:: https://travis-ci.org/oemof/cydets.svg?branch=master
-    :target: https://travis-ci.org/oemof/cydets
+.. image:: https://github.com/oemof/cydets/actions/workflows/tests.yml/badge.svg?branch=master
+    :target: https://github.com/oemof/cydets/actions/workflows/tests.yml
 .. image:: https://badge.fury.io/py/cydets.svg
     :target: https://badge.fury.io/py/cydets
 .. image:: https://zenodo.org/badge/DOI/10.5281/zenodo.2625698.svg
@@ -24,7 +22,9 @@ Mathematical methods for classification of state-of-charge time series for cycle
 Advanced Automotive Battery Conference. Mainz, Germany. 2012.*
 
 Thanks again to Simon Pichlmaier for sharing his code and allowing us
-to port and publish the algorithm under a free license.
+to port and publish the algorithm under a free license. For the original publication
+please refer to Simon directly via
+`Researchgate <https://www.researchgate.net/publication/310317849>`_.
 
 Documentation
 =============
@@ -36,12 +36,23 @@ the algorithm as docstrings within the code.
 Installation
 ================
 
-If you have a working Python3 environment, use can pypi to install the latest
-version.
+If you have a working Python environment (3.11 or newer), you can use pypi to
+install the latest version.
 
 .. code:: bash
 
   pip install cydets
+
+Development
+===========
+
+To run the tests (including the docstring examples), install the package with
+its test dependencies and call pytest:
+
+.. code:: bash
+
+  pip install -e ".[test]"
+  pytest
 
 Usage
 =====
@@ -50,7 +61,7 @@ The algorithm is implemented as a function which takes an array-like data
 structure as argument.
 Results are returned as a `pandas <https://pandas.pydata.org/>`_ dataframe.
 
-.. code:: bash
+.. code:: python
 
     import pandas as pd
     from cydets.algorithm import detect_cycles
@@ -69,15 +80,20 @@ Please use our `entry on Zenodo <https://doi.org/10.5281/zenodo.2625698>`_ to re
 License
 =======
 
-Copyright (C) 2019 oemof developing group
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-This program is free software: you can redistribute it and/or modify it under the
-terms of the GNU General Public License as published by the Free Software Foundation,
-either version 3 of the License, or (at your option) any later version.
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
-without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-See the GNU General Public License for more details.
-
-You should have received a copy of the GNU General Public License along with this program.
-If not, see http://www.gnu.org/licenses/.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
