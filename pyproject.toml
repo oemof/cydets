@@ -8,7 +8,12 @@ include = [
     "CHANGELOG.rst",
     ".editorconfig",
     "tox.ini",
+    "docs/",
     "tests/",
+]
+exclude = [
+    "docs/_build",
+    "docs/_figures",
 ]
 
 [project]
@@ -42,6 +47,7 @@ license-files = ["LICENSE"]
 
 [project.urls]
 Homepage = "https://github.com/oemof/cydets"
+Documentation = "https://oemof.github.io/cydets/"
 "Issue Tracker" = "https://github.com/oemof/cydets/issues"
 
 [project.optional-dependencies]
@@ -49,8 +55,13 @@ test = [
     "pytest>=8",
     "pytest-cov",
 ]
+docs = [
+    "furo",
+    "plotly>=5.22",
+    "sphinx>=7.2.2",
+]
 dev = [
-    "cydets[test]",
+    "cydets[docs,test]",
     "build",
     "check-manifest",
     "flit",
