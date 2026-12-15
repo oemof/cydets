@@ -49,5 +49,4 @@ and over their duration.
 
 .. [#agorameter] Agora Energiewende (2026): Agorameter. Version 4.1.4, Berlin, 07.07.2026.
    The concept is by Katharina Hartz, Fabian Hein, Hauke Hermann (Öko-Institut), Mara Marthe
-   Kleiner, Thorsten Lenck, Philipp Litz and Dr. Alice Sakhel. The modelling is by Fraunhofer
-   IEE (Lokales Agorameter) and Prognos (Zukunfts-Agorameter).
+   Kleiner, Thorsten Lenck, Philipp Litz and Dr. Alice Sakhel.
