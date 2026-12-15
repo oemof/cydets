@@ -65,20 +65,46 @@ and the checks (manifest, import order):
 Usage
 =====
 
-The algorithm is implemented as a function which takes an array-like data
-structure as argument.
-Results are returned as a `pandas <https://pandas.pydata.org/>`_ dataframe.
+The algorithm is implemented as a function which takes a
+`pandas <https://pandas.pydata.org/>`_ series as argument.
+The cycles are returned as a pandas dataframe with the start, end and
+minimum of every cycle, its depth of cycle (``doc``, relative to the range of
+the series) and its duration.
 
 .. code:: python
 
     import pandas as pd
-    from cydets.algorithm import detect_cycles
+    from cydets import detect_cycles
 
     # create sample data
     series = pd.Series([0, 1, 0, 0.5, 0, 1, 0, 0.5, 0, 1, 0])
 
     # detect cycles
     cycles = detect_cycles(series)
+    #    t_start  t_end  t_minimum  doc  duration
+    # 0        1      5          2  1.0         4
+    # 1        3      5          4  0.5         2
+    # 2        5      9          6  1.0         4
+    # 3        7      9          8  0.5         2
+
+Start, end and minimum are given in the index of the series, e.g. as
+timestamps for a series with a ``DatetimeIndex``; ``integer_index=True`` gives
+integer positions instead.
+
+The local minima and maxima the cycle detection is built on are available
+with ``find_local_extrema``, in the same index as the cycles:
+
+.. code:: python
+
+    from cydets import find_local_extrema
+
+    minima, maxima = find_local_extrema(series)
+    # minima: [2, 4, 6, 8], maxima: [1, 3, 5, 7, 9]
+
+The first and last value of a series are never a local extremum. An extremum
+over several equal values is reported at the last of them. The minimum of a
+cycle (``t_minimum``) with such a flat valley is the first of the values,
+though.
 
 Citation
 ========

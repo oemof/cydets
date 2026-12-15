@@ -3,8 +3,7 @@ import numpy as np
 import pandas as pd
 
 
-def detect_cycles(series, drop_zero_docs=True, integer_index=False,
-                  local_extrema=False):
+def detect_cycles(series, drop_zero_docs=True, integer_index=False):
     r"""
     Detect cycles in a time series with information on start, end and depths.
 
@@ -45,22 +44,11 @@ def detect_cycles(series, drop_zero_docs=True, integer_index=False,
     integer_index : bool
         Use an integer index instead of the original input time series index?
 
-    local_extrema : bool
-        Do you want to return all local minima and maxima as well?
-
     Returns
     -------
     df : pandas.core.frame.DataFrame
         Dataframe containing the cycles start times, end times, local minima
         and depth of cycle (doc).
-
-    min_idx : list
-        List of indices with minimum values of the time series (Only if
-        parameter local_extrema is True!).
-
-    max_idx : list
-        List of indices with maximum values of the time series (Only if
-        parameter local_extrema is True!).
 
     Example
     -------
@@ -76,27 +64,18 @@ def detect_cycles(series, drop_zero_docs=True, integer_index=False,
 
     Note
     ----
-    The DataFrame's collumns are :code:`t_start` (starttime),
-    :code:`t_end` (endtime), :code:`t_minimum` (time of local minimum in cycle)
-    and :code:`doc` (depths of cycle).
+    The DataFrame's columns are :code:`t_start` (starttime),
+    :code:`t_end` (endtime), :code:`t_minimum` (time of local minimum in cycle),
+    :code:`doc` (depths of cycle) and :code:`duration`.
+
+    Where a cycle's valley is flat (several equal minimum values),
+    :code:`t_minimum` is the first of them, whereas
+    :func:`find_local_extrema` reports such a valley at its last value. Cycle
+    starts and ends on a flat peak are its last value, as in
+    :func:`find_local_extrema`.
     """
 
-    if len(series) < 4:
-        msg = ('The number of elements in the input time series to form one '
-               'cycle must be 4 at least.')
-        raise ValueError(msg)
-    # convert input data to a data frame
-    series = series.to_frame(name='values')
-    series['id'] = series.index
-    series.index = pd.RangeIndex(len(series.index))
-
-    # norm input data
-    series['norm'] = series['values'] - series['values'].min()
-    maximum = series['norm'].max()
-    if maximum == 0:
-        msg = 'Detected constant time series.'
-        raise ValueError(msg)
-    series['norm'] /= maximum
+    series = _normalize(series)
 
     # find minima and maxima
     min_idx, max_idx = find_peaks_valleys_idx(series['norm'])
@@ -139,10 +118,97 @@ def detect_cycles(series, drop_zero_docs=True, integer_index=False,
     # reset the index
     df = df.reset_index(drop=True)
 
-    if local_extrema is True:
-        return df, min_idx, max_idx
-    else:
-        return df
+    return df
+
+
+def find_local_extrema(series, integer_index=False):
+    """
+    Find the local minima and maxima of a time series.
+
+    These are the valleys and peaks the cycle detection is built on (see
+    :func:`find_peaks_valleys_idx`), given in the same index as the cycles
+    of :func:`detect_cycles`.
+
+    Parameters
+    ----------
+    series : pandas.core.series.Series
+        Input time series.
+
+    integer_index : bool
+        Use an integer index instead of the original input time series index?
+
+    Returns
+    -------
+    minima : pandas.Index
+        Index values (or integer positions) of the local minima.
+
+    maxima : pandas.Index
+        Index values (or integer positions) of the local maxima.
+
+    Example
+    -------
+    >>> import pandas as pd
+    >>> from cydets.algorithm import find_local_extrema
+    >>> series = pd.Series([0, 1, 0, 0.5, 0, 1, 0, 0.5, 0, 1, 0])
+    >>> minima, maxima = find_local_extrema(series)
+    >>> minima.tolist(), maxima.tolist()
+    ([2, 4, 6, 8], [1, 3, 5, 7, 9])
+
+    Note
+    ----
+    Only points with a neighbour on both sides count: the first and the last
+    value of the series are never a local extremum. An extremum spanning
+    several equal values (a plateau) is reported at its last value. For a
+    maximum this is where :func:`detect_cycles` starts or ends a cycle; the
+    :code:`t_minimum` of a cycle with a flat valley is the first of the equal
+    values instead.
+    """
+    series = _normalize(series)
+    min_idx, max_idx = find_peaks_valleys_idx(series['norm'])
+
+    # the cycle detection treats the ends of the series as possible peaks;
+    # a local extremum needs a neighbour on both sides
+    last = len(series) - 1
+    minima = [int(i) for i in min_idx if 0 < i < last]
+    maxima = [int(i) for i in max_idx if 0 < i < last]
+
+    if integer_index is True:
+        return pd.Index(minima), pd.Index(maxima)
+    return pd.Index(series['id'].iloc[minima]), pd.Index(series['id'].iloc[maxima])
+
+
+def _normalize(series):
+    """
+    Check the input series and normalize its values to the range 0 to 1.
+
+    Parameters
+    ----------
+    series : pandas.core.series.Series
+        Input time series.
+
+    Returns
+    -------
+    df : pandas.core.frame.DataFrame
+        The series on an integer index: column :code:`values` holds the input,
+        :code:`id` the original index and :code:`norm` the normalized values.
+    """
+    if len(series) < 4:
+        msg = ('The number of elements in the input time series to form one '
+               'cycle must be 4 at least.')
+        raise ValueError(msg)
+    # convert input data to a data frame
+    series = series.to_frame(name='values')
+    series['id'] = series.index
+    series.index = pd.RangeIndex(len(series.index))
+
+    # norm input data
+    series['norm'] = series['values'] - series['values'].min()
+    maximum = series['norm'].max()
+    if maximum == 0:
+        msg = 'Detected constant time series.'
+        raise ValueError(msg)
+    series['norm'] /= maximum
+    return series
 
 
 def find_peaks_valleys_idx(series):
