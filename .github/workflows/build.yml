@@ -1,0 +1,63 @@
+name: build
+
+on:
+  push:
+    branches: [master, dev]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.14"
+      - name: Build sdist and wheel
+        run: uv build   # the wheel is built from the sdist, so a file missing from the sdist shows up here
+      - name: Check the package metadata
+        run: uvx twine check --strict dist/*
+      - name: Check the contents
+        run: |
+          unzip -l dist/*.whl
+          tar -tzf dist/*.tar.gz
+          unzip -l dist/*.whl | grep -q "cydets/algorithm.py"
+          tar -tzf dist/*.tar.gz | grep -q "tests/test_cycling.py"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  test-wheel:
+    needs: build
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: tests
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.14"
+          activate-environment: true
+      - name: Install the wheel
+        shell: bash
+        run: uv pip install dist/*.whl pytest
+      - name: Test the installed package
+        shell: bash
+        # run outside the checkout, so the tests import the installed package and not the source folder
+        run: |
+          cp -r tests "$RUNNER_TEMP/tests"
+          cd "$RUNNER_TEMP"
+          python -c "import cydets; print(cydets.__version__, cydets.__file__)"
+          pytest -v -p no:cacheprovider -W error tests
+          pytest -v -p no:cacheprovider -W error --doctest-modules --pyargs cydets
