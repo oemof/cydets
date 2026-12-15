@@ -146,3 +146,6 @@ def write_all(folder):
                "price_depths": price_depths(cycles), "price_durations": price_durations(cycles)}
     for name, fig in figures.items():
         (folder / f"{name}.html").write_text(_snippet(fig, f"figure-{name}"), encoding="utf-8")
+    # the first rows of the table the charts are drawn from, as the example page shows its code
+    head = cycles[["start", "end", "minimum", "hours", "depth"]].head().round({"depth": 1})
+    (folder / "price_cycles.txt").write_text(head.to_string() + "\n", encoding="utf-8")
