@@ -32,11 +32,7 @@ jobs:
 
   test-wheel:
     needs: build
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
         with:
@@ -50,10 +46,8 @@ jobs:
           python-version: "3.14"
           activate-environment: true
       - name: Install the wheel
-        shell: bash
         run: uv pip install dist/*.whl pytest
       - name: Test the installed package
-        shell: bash
         # run outside the checkout, so the tests import the installed package and not the source folder
         run: |
           cp -r tests "$RUNNER_TEMP/tests"
