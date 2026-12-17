@@ -51,8 +51,8 @@ Usage
 =====
 
 ``detect_cycles`` takes the values of a time series in their order, for
-example as a list, a numpy array or a `pandas <https://pandas.pydata.org/>`_
-series, and returns its cycles as a pandas dataframe:
+example as a list, a numpy array or a pandas series, and returns its cycles as
+a pandas dataframe:
 
 .. code:: python
 
@@ -124,9 +124,9 @@ Development
 ===========
 
 To run the tests, including the examples in the docstrings, install the
-package with its development dependencies and call pytest. Calling tox runs
-the tests for all supported Python versions and the checks of the manifest and
-the import order.
+package with its development dependencies and call pytest. Calling tox runs the
+tests for all supported Python versions and the checks of the manifest and the
+import order.
 
 .. code:: bash
 
