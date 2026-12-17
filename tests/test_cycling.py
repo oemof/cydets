@@ -58,6 +58,21 @@ def test_any_sequence_gives_the_same_positions(kind):
     assert [x.tolist() for x in find_local_extrema(values)] == [[3, 5, 8], [1, 4, 6, 9]]
 
 
+@pytest.mark.parametrize("kind", ["list", "numpy int", "numpy float32", "numpy float64"])
+def test_arrays_and_lists_match_the_series(kind):
+    """On a longer series with ties and plateaus (whole numbers, so every
+    type holds them exactly), a list and numpy arrays of several dtypes give
+    what the series gives, and the input is left as it was."""
+    walk = np.cumsum(np.random.default_rng(1).integers(-2, 3, 500))
+    values = {"list": walk.tolist(), "numpy int": walk.copy(), "numpy float32": walk.astype(np.float32),
+              "numpy float64": walk.astype(float)}[kind]
+    before = np.array(values, copy=True)
+    assert_frame_equal(detect_cycles(values), detect_cycles(pd.Series(walk)))
+    for got, expected in zip(find_local_extrema(values), find_local_extrema(pd.Series(walk))):
+        np.testing.assert_array_equal(got, expected)
+    np.testing.assert_array_equal(np.asarray(values), before)
+
+
 @pytest.mark.parametrize(
     "index",
     [
