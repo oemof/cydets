@@ -2,11 +2,10 @@
   <g transform="translate(-415.21227,-900.07375)">
     <g transform="matrix(1.14,0,0,1.14,-68.513462,-174.87898)">
       <path transform="rotate(90.00083)" d="m 1163.2691,-505.78434 a 100.26201,100.26201 0 0 1 -112.7791,46.71466 100.26201,100.26201 0 0 1 -74.31231,-96.84566 100.26201,100.26201 0 0 1 74.31231,-96.84567 100.26201,100.26201 0 0 1 112.7791,46.71466" style="display:inline;opacity:1;vector-effect:none;fill:none;fill-opacity:1;fill-rule:nonzero;stroke:#1f567d;stroke-width:48.24560928;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-dashoffset:0;stroke-opacity:1"/>
-      <g transform="translate(419.9525,940.4768) scale(2.71926)">
-        <path d="M 32 61 H 69 M 32 61 V 33" fill="none" stroke="#ffffff" stroke-width="1.1"/>
-        <path d="M 70.9 61 l -3.8 -1.9 v 3.8 Z M 32 31.1 l -1.9 3.8 h 3.8 Z" fill="#ffffff"/>
-        <path d="M 41 46 H 58 M 49.5 46 V 56.5" fill="none" stroke="#ffffff" stroke-width="1.1" stroke-dasharray="2 1.6"/>
-        <path d="M 34.5 55 C 37 47, 38 40, 41 40 C 44.5 40, 46 56.5, 49.5 56.5 C 53 56.5, 55 46, 58 46 C 61 46, 62.5 50, 65.5 54" fill="none" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+      <g transform="translate(379.1636,905.8743) scale(3.53503)">
+        <path d="M 41 46 H 58" fill="none" stroke="#3f7282" stroke-width="1.385" stroke-linecap="round"/>
+        <path d="M 49.5 46 V 56.5" fill="none" stroke="#af0001" stroke-width="1.385" stroke-linecap="round"/>
+        <path d="M 34.5 55 C 37 47, 38 40, 41 40 C 44.5 40, 46 56.5, 49.5 56.5 C 53 56.5, 55 46, 58 46 C 61 46, 62.5 50, 65.5 54" fill="none" stroke="#66bae7" stroke-width="2.308" stroke-linecap="round" stroke-linejoin="round"/>
       </g>
     </g>
   </g>
